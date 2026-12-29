@@ -153,9 +153,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Controls & Mode Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <select
+            aria-label="Learning view"
+            value={viewMode}
+            onChange={e => { soundFx.playPop(1); setViewMode(e.target.value as AppViewMode); }}
+            className={`lg:hidden min-w-0 max-w-24 rounded-lg border p-2 text-sm ${darkMode ? 'bg-[#23231F] border-[#383832]' : 'bg-white border-[#E8E4DE]'}`}
+          >
+            <option value="grid">Numbers</option>
+            <option value="tables">Tables</option>
+            <option value="revision">Revision</option>
+            <option value="matrix">Matrix</option>
+            <option value="quiz">Quiz</option>
+          </select>
           {/* View Mode Pills with Tables & Revision */}
           <div
-            className={`flex items-center border rounded-xl p-1 shadow-inner overflow-x-auto no-scrollbar ${
+            className={`hidden lg:flex items-center border rounded-xl p-1 shadow-inner overflow-x-auto no-scrollbar ${
               darkMode
                 ? 'bg-[#23231F] border-[#383832]'
                 : 'bg-[#F2EFE9] border-[#E8E4DE]'

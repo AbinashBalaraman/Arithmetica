@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Trophy,
@@ -24,10 +24,8 @@ function generateQuestion(): QuizQuestion {
   const detail = getNumberDetail(target);
 
   const correctPairs = detail.factorPairs.map(p => `${p.a} × ${p.b}`);
-  
-  // Pick 2-3 correct pairs
-  const pickedCorrect = [...correctPairs].sort(() => 0.5 - Math.random()).slice(0, Math.min(2, correctPairs.length));
-  
+
+
   // Generate plausible incorrect distractors
   const distractors: string[] = [];
   while (distractors.length < 4) {
@@ -40,8 +38,8 @@ function generateQuestion(): QuizQuestion {
   }
 
   const allOpts = [
-    ...pickedCorrect.map(text => ({ text, isCorrect: true, id: Math.random().toString() })),
-    ...distractors.slice(0, 4).map(text => ({ text, isCorrect: false, id: Math.random().toString() })),
+    ...correctPairs.map(text => ({ text, isCorrect: true, id: text })),
+    ...distractors.map(text => ({ text, isCorrect: false, id: text })),
   ].sort(() => 0.5 - Math.random());
 
   return {
@@ -60,14 +58,49 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
   onInspectNumber,
   darkMode = false,
 }) => {
-  const [question, setQuestion] = useState<QuizQuestion>(generateQuestion());
+  const [question, setQuestion] = useState<QuizQuestion>(generateQuestion);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
 
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [attempted, setAttempted] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const expired = deadline !== null && secondsLeft === 0;
+  const canPlay = () => deadline === null || Date.now() < deadline;
+
+  // Use an absolute deadline so a throttled background tab cannot extend the round.
+  useEffect(() => {
+    if (deadline === null) return;
+    let interval: ReturnType<typeof setInterval>;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left === 0) clearInterval(interval);
+    };
+    interval = setInterval(tick, 200);
+    tick();
+    return () => clearInterval(interval);
+  }, [deadline]);
+
+  const startSession = (timed: boolean) => {
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setAttempted(0);
+    setCorrectCount(0);
+    setSelectedIds([]);
+    setIsAnswered(false);
+    setQuestion(generateQuestion());
+    setSecondsLeft(60);
+    setDeadline(timed ? Date.now() + 60_000 : null);
+  };
+
   const nextQuestion = () => {
+    if (!canPlay()) return;
     setSelectedIds([]);
     setIsAnswered(false);
     setQuestion(generateQuestion());
@@ -75,7 +108,7 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
   };
 
   const handleOptionClick = (opt: { text: string; isCorrect: boolean; id: string }) => {
-    if (isAnswered) return;
+    if (isAnswered || !canPlay()) return;
 
     const nextSelected = selectedIds.includes(opt.id)
       ? selectedIds.filter((id) => id !== opt.id)
@@ -86,7 +119,8 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
   };
 
   const handleSubmit = () => {
-    if (isAnswered || selectedIds.length === 0) return;
+    if (isAnswered || selectedIds.length === 0 || !canPlay()) return;
+    setAttempted((prev) => prev + 1);
     setIsAnswered(true);
 
     const chosenOpts = question.options.filter((o) => selectedIds.includes(o.id));
@@ -95,6 +129,7 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
     const allCorrectAreChosen = chosenOpts.length === totalCorrectOpts.length;
 
     if (allChosenAreCorrect && allCorrectAreChosen && chosenOpts.length > 0) {
+      setCorrectCount((prev) => prev + 1);
       soundFx.playSuccess();
       const newStreak = streak + 1;
       setStreak(newStreak);
@@ -123,6 +158,29 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 font-sans">
+      <section aria-label="Practice mode" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
+        <div>
+          <h2 className="font-serif text-lg font-semibold">
+            {deadline === null ? 'Untimed practice' : expired ? 'Round complete' : '60-second challenge'}
+          </h2>
+          <p className="text-sm">{deadline === null
+            ? 'Learn at your own pace, or start a fresh one-minute round.'
+            : expired ? `You got ${correctCount} of ${attempted} answers right. Final score: ${score}.`
+            : <span role="timer">{secondsLeft}s remaining</span>}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(deadline === null || expired) && (
+            <button type="button" className="rounded-lg border px-3 py-2 text-sm font-semibold" onClick={() => startSession(true)}>
+              {expired ? 'Play again' : 'Start 60-second challenge'}
+            </button>
+          )}
+          {deadline !== null && (
+            <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => startSession(false)}>Return to untimed practice</button>
+          )}
+        </div>
+      </section>
+
       {/* Stats bar */}
       <div className="grid grid-cols-3 gap-3">
         <div
@@ -217,7 +275,7 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
       </div>
 
       {/* Main Quiz Card */}
-      <div
+      {!expired && <div
         className={`p-6 sm:p-8 rounded-2xl border shadow-xs space-y-6 text-center transition-colors ${
           darkMode ? 'bg-[#23231F] border-[#383832]' : 'bg-white border-[#E8E4DE]'
         }`}
@@ -284,6 +342,7 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
               <button
                 key={opt.id}
                 onClick={() => handleOptionClick(opt)}
+                aria-pressed={isSelected}
                 disabled={isAnswered}
                 className={`p-4 rounded-xl border font-mono-num text-base sm:text-lg font-semibold transition-all cursor-pointer ${stateStyle}`}
               >
@@ -362,7 +421,7 @@ export const FactorQuizGame: React.FC<FactorQuizGameProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 };
