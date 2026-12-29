@@ -651,7 +651,7 @@ export default function App() {
                             : filterCategory === 'customPower'
                             ? `Showing ${customPowerExponent}th powers (x${toSuperscript(customPowerExponent)}) for base numbers ${startNum} to ${Math.min(endNum, getMaxSafeBase(customPowerExponent))}`
                             : filterCategory === 'powerOf'
-                            ? `Showing powers of base ${powerOfBase} (${powerOfBase}⁰ to ${powerOfBase}${toSuperscript(Math.min(endNum - 1, getMaxSafeExponent(powerOfBase)))})`
+                            ? `Showing powers of base ${powerOfBase} (${powerOfBase}${toSuperscript(startNum - 1)} to ${powerOfBase}${toSuperscript(Math.min(endNum - 1, getMaxSafeExponent(powerOfBase)))})`
                             : filterCategory === 'multipleOf'
                             ? `Showing multiples of ${multipleOfValue} (multipliers ${startNum} to ${endNum})`
                             : `Showing numbers up to ${endNum}`}

@@ -46,7 +46,7 @@ Understanding factors, multiples, and multiplication tables is fundamental to ar
 
 ### 5. Pythagorean Multiplication Matrix & Quiz
 - **Crosshair Matrix**: Interactive multiplication table with configurable dimensions ($10\times10$, $12\times12$, $15\times15$, $20\times20$) and diagonal square highlighting.
-- **Factor Quiz & Practice**: Timed practice mode challenging learners to identify all valid factor pairs for a randomly generated target number.
+- **Factor Quiz & Practice**: Choose untimed practice or start a 60-second challenge. Select every distinct positive factor pair for each target, check your answer, and advance. Timed rounds show a final score and accuracy; starting a new round resets the session.
 
 ### 6. Design & Theming
 - **Natural Tones Aesthetic (Default)**: Warm neutral canvas (`#FAF8F5`), refined charcoal-olive typography (`#4A4A38`), stone borders (`#E8E4DE`), and natural olive accents.
@@ -80,8 +80,8 @@ Understanding factors, multiples, and multiplication tables is fundamental to ar
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/<your-username>/arithmetica-factors-explorer.git
-   cd arithmetica-factors-explorer
+   git clone https://github.com/AbinashBalaraman/Arithmetica.git
+   cd Arithmetica
    ```
 
 2. **Install dependencies**:
@@ -99,6 +99,10 @@ Understanding factors, multiples, and multiplication tables is fundamental to ar
    ```bash
    npm run build
    ```
+
+### Verify the learner flow
+
+Run `npm run lint` and `bun test` for type and unit checks. For an optional browser check, build the app and run `python scripts/smoke-learner.py` with Python Playwright and its Chromium browser installed. To use an existing compatible Chromium instead, set `CHROMIUM_EXECUTABLE` to its path. The test serves the local production build on an ephemeral loopback port and blocks external page requests.
 
 ---
 
